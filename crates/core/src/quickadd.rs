@@ -10,17 +10,17 @@ pub struct Entry {
 }
 
 const DAYS: [&[&str]; 7] = [
-    &["monday", "mon", "poniedziałek", "poniedzialek", "pon"],
-    &["tuesday", "tue", "wtorek", "wt"],
-    &["wednesday", "wed", "środa", "środę", "sroda", "srode", "śr"],
-    &["thursday", "thu", "czwartek", "czw"],
-    &["friday", "fri", "piątek", "piatek", "pt"],
-    &["saturday", "sat", "sobota", "sobotę", "sobote", "sob"],
-    &["sunday", "sun", "niedziela", "niedzielę", "niedziele", "nd"],
+    &["monday", "понедельник", "пн", "mon", "poniedziałek", "poniedzialek", "pon"],
+    &["tuesday", "вторник", "вт", "tue", "wtorek", "wt"],
+    &["wednesday", "среда", "среду", "ср", "wed", "środa", "środę", "sroda", "srode", "śr"],
+    &["thursday", "четверг", "чт", "thu", "czwartek", "czw"],
+    &["friday", "пятница", "пятницу", "пт", "fri", "piątek", "piatek", "pt"],
+    &["saturday", "суббота", "субботу", "сб", "sat", "sobota", "sobotę", "sobote", "sob"],
+    &["sunday", "воскресенье", "вс", "sun", "niedziela", "niedzielę", "niedziele", "nd"],
 ];
 
 /// Short forms that are also ordinary words ("sun", "sat", "wed", "pt"). They count only where a day is meant, see `means_day`.
-const SHORT: &[&str] = &["mon", "pon", "tue", "wt", "wed", "śr", "thu", "czw", "fri", "pt", "sat", "sob", "sun", "nd"];
+const SHORT: &[&str] = &["mon", "pon", "tue", "wt", "wed", "śr", "thu", "czw", "fri", "pt", "sat", "sob", "sun", "nd", "пн", "вт", "ср", "чт", "пт", "сб", "вс"];
 
 /// A short form at `at` is a day after a joiner ("on sat", "w pt"), or when it is not the first word and nothing but a time
 /// follows it ("Dentist sat 3pm"). Never right after "the".
@@ -105,9 +105,9 @@ pub fn parse(text: &str, today: Date, page: Date) -> Option<Entry> {
         }
         if day.is_none() {
             let hit = match low.as_str() {
-                "today" | "dzisiaj" | "dziś" | "dzis" => Some(today),
-                "tomorrow" | "jutro" => Some(today.add(1)),
-                "pojutrze" => Some(today.add(2)),
+                "сегодня" | "today" | "dzisiaj" | "dziś" | "dzis" => Some(today),
+                "завтра" | "tomorrow" | "jutro" => Some(today.add(1)),
+                "послезавтра" | "pojutrze" => Some(today.add(2)),
                 _ => DAYS.iter().position(|n| n.contains(&low.as_str())).filter(|_| !SHORT.contains(&low.as_str()) || means_day(&toks, i - 1)).map(|wd| {
                     let ahead = (wd as i64 - today.weekday() as i64).rem_euclid(7);
                     today.add(if ahead == 0 { 7 } else { ahead })
@@ -131,7 +131,7 @@ pub fn parse(text: &str, today: Date, page: Date) -> Option<Entry> {
 }
 
 fn joiner(w: &str) -> bool {
-    ["at", "on", "o", "w", "we", "na", "@"].contains(&w.to_lowercase().as_str())
+    ["at", "on", "o", "w", "we", "na", "в", "во", "на", "@"].contains(&w.to_lowercase().as_str())
 }
 
 fn drop_joiner(words: &mut Vec<&str>) {
@@ -157,9 +157,9 @@ pub fn duration(text: &str) -> Option<i64> {
             return Some(());
         }
         let k = match unit.as_str() {
-            "h" | "hr" | "hour" | "hours" | "godz" | "g" => 3600,
-            "m" | "min" | "mins" | "minutes" | "minut" => 60,
-            "s" | "sec" | "secs" | "sek" => 1,
+            "ч" | "час" | "часа" | "часов" | "h" | "hr" | "hour" | "hours" | "godz" | "g" => 3600,
+            "м" | "мин" | "минута" | "минуту" | "минуты" | "минут" | "m" | "min" | "mins" | "minutes" | "minut" => 60,
+            "с" | "сек" | "секунда" | "секунду" | "секунды" | "секунд" | "s" | "sec" | "secs" | "sek" => 1,
             _ => return None,
         };
         let secs = (num.replace(',', ".").parse::<f64>().ok()? * k as f64).round();
@@ -210,6 +210,10 @@ mod tests {
         assert_eq!(p("Obiad w czwartek 12.00"), Some(("Obiad".into(), t.add(7), Some(720))));
         assert_eq!(p("Buy 2 tickets"), Some(("Buy 2 tickets".into(), t, None)));
         assert_eq!(p("15:00"), None);
+        assert_eq!(p("Обед завтра в 13:00"), Some(("Обед".into(), t.add(1), Some(780))));
+        assert_eq!(p("Встреча в пятницу в 10:30"), Some(("Встреча".into(), t.add(1), Some(630))));
+        assert_eq!(duration("1 ч 30 мин"), Some(5400));
+        assert_eq!(duration("2,5 минуты"), Some(150));
         assert_eq!(p("  "), None);
     }
     #[test]

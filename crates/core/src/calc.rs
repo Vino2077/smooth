@@ -4,7 +4,7 @@
 pub fn eval(src: &str, comma: bool) -> Option<f64> {
     let s = src.trim().trim_end_matches('=');
     let s = if comma { s.to_string() } else { ungroup(s) };
-    let s = s.replace(',', ".").replace('×', "*").replace('÷', "/").replace(" of ", "*").replace(" z ", "*");
+    let s = s.replace(',', ".").replace('×', "*").replace('÷', "/").replace(" of ", "*").replace(" z ", "*").replace(" от ", "*");
     if !s.chars().any(|c| c.is_ascii_digit()) && !s.contains("pi") {
         return None;
     }

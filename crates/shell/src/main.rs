@@ -36,6 +36,15 @@ const HELP: &str = "smooth [option]
   --uninstall   remove that copy
   --version";
 
+const HELP_RU: &str = "smooth [параметр]
+  (без параметров) Запустить Smooth или открыть настройки запущенной копии
+  --try            Запустить рядом с панелью задач Windows, ничего не скрывая и не перехватывая клавиши
+  --quit           Закрыть запущенную копию
+  --restore        Вернуть панель задач Windows
+  --install        Скопировать Smooth в папку программ и создать ярлык
+  --uninstall      Удалить установленную копию
+  --version        Показать версию";
+
 /// How long to wait for Explorer where there is nothing else to do.
 const PATIENCE: Duration = Duration::from_secs(2);
 
@@ -54,7 +63,8 @@ fn main() {
         }
     };
     let _ = unsafe { SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2) };
-    smooth_core::i18n::set_polish(util::system_look().polish);
+    smooth_core::i18n::set_language(util::system_look().language);
+    let help = smooth_core::i18n::ru_or(HELP_RU, HELP);
     match first {
         "" | "--try" => run(first == "--try"),
         "--render" => {
@@ -77,9 +87,10 @@ fn main() {
         "--uninstall" => end(install::uninstall()),
         "--claude-statusline" => install::claude_line(),
         "--version" => println!("{} {}", smooth_core::APP, env!("CARGO_PKG_VERSION")),
-        "--help" | "-h" | "/?" => println!("{HELP}"),
+        "--help" | "-h" | "/?" => println!("{help}"),
         other => {
-            eprintln!("unknown option: {other}\n{HELP}");
+            let error = smooth_core::i18n::ru_or("Неизвестный параметр", "unknown option");
+            eprintln!("{error}: {other}\n{help}");
             std::process::exit(2);
         }
     }
